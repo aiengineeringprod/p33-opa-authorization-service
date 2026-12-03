@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-12-03T11:39:18+00:00",
+  "dataset": {
+    "file": "backend/fixtures/scenarios.json",
+    "scenarios": 17
+  },
+  "replay": {
+    "total": 17,
+    "passed": 17,
+    "failed": 0
+  },
+  "workload": {
+    "requests": 300,
+    "concurrency": 1,
+    "resource_ids": 50,
+    "purpose_codes": [
+      "support"
+    ],
+    "cache_ttl_seconds": 5,
+    "note": "Includes decision-log writes; cache hits occur after the first pass over 50 ids."
+  },
+  "latency_ms": {
+    "p50": 4.1,
+    "p95": 9.4,
+    "p99": 12.63,
+    "mean": 4.72
+  },
+  "throughput_rps": 211.8,
+  "outcomes": {
+    "allow": 300,
+    "deny": 0
+  },
+  "environment": {
+    "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "3.14.7",
+    "opa": "1.23.0 native binary",
+    "postgres": "17 native",
+    "api": "uvicorn, 1 worker, localhost",
+    "note": "Single developer machine. Not a capacity claim; compose was not run."
+  }
+}

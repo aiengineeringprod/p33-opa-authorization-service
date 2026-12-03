@@ -1,0 +1,4 @@
+# Policy test runner: authz policies plus their tests, baked in at build time.
+FROM openpolicyagent/opa:1.23.0-static
+COPY --from=authz_src . /policies
+COPY --from=tests_src . /tests

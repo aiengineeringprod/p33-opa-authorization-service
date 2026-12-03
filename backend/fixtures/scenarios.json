@@ -1,0 +1,529 @@
+[
+  {
+    "id": "S01",
+    "description": "Analyst reads an internal document in their tenant",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "analyst-1",
+      "roles": [
+        "analyst"
+      ],
+      "clearance": "confidential",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.read",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "allow",
+      "matched_rule": "role.analyst.document.read"
+    }
+  },
+  {
+    "id": "S02",
+    "description": "Viewer reads an internal document",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "viewer-1",
+      "roles": [
+        "viewer"
+      ],
+      "clearance": "internal",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.read",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "allow",
+      "matched_rule": "role.viewer.document.read"
+    }
+  },
+  {
+    "id": "S03",
+    "description": "Viewer tries to write (no grant)",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "viewer-1",
+      "roles": [
+        "viewer"
+      ],
+      "clearance": "internal",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.write",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "default.no_grant"
+    }
+  },
+  {
+    "id": "S04",
+    "description": "Editor writes when no legal hold is set",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "editor-1",
+      "roles": [
+        "editor"
+      ],
+      "clearance": "internal",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.write",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "allow",
+      "matched_rule": "role.editor.document.write"
+    }
+  },
+  {
+    "id": "S05",
+    "description": "Editor writes under legal hold",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "editor-1",
+      "roles": [
+        "editor"
+      ],
+      "clearance": "internal",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.write",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": true
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "document.legal_hold"
+    }
+  },
+  {
+    "id": "S06",
+    "description": "Analyst exports for an audit purpose",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "analyst-1",
+      "roles": [
+        "analyst"
+      ],
+      "clearance": "confidential",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.export",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "audit",
+        "purpose": "Quarterly audit export"
+      }
+    },
+    "expect": {
+      "effect": "allow",
+      "matched_rule": "role.analyst.document.export"
+    }
+  },
+  {
+    "id": "S07",
+    "description": "Analyst exports for analytics (not an approved purpose)",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "analyst-1",
+      "roles": [
+        "analyst"
+      ],
+      "clearance": "confidential",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.export",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "analytics",
+        "purpose": "Dashboard refresh"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "document.export_purpose"
+    }
+  },
+  {
+    "id": "S08",
+    "description": "Partner resource requested by a learning-lab analyst",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "analyst-1",
+      "roles": [
+        "analyst"
+      ],
+      "clearance": "confidential",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.read",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "partner-tenant",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "tenant.cross_tenant"
+    }
+  },
+  {
+    "id": "S09",
+    "description": "Unregistered tenant on the key",
+    "subject": {
+      "tenant_id": "rogue",
+      "caller_id": "rogue-agent",
+      "roles": [
+        "analyst"
+      ],
+      "clearance": "restricted",
+      "mfa": true
+    },
+    "request": {
+      "action": "document.read",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "rogue",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "tenant.unknown"
+    }
+  },
+  {
+    "id": "S10",
+    "description": "Internal clearance reading a confidential document",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "viewer-1",
+      "roles": [
+        "viewer"
+      ],
+      "clearance": "internal",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.read",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "confidential",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "document.clearance_too_low"
+    }
+  },
+  {
+    "id": "S11",
+    "description": "Policy admin without MFA tries to publish a policy",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "admin-no-mfa",
+      "roles": [
+        "policy_admin"
+      ],
+      "clearance": "restricted",
+      "mfa": false
+    },
+    "request": {
+      "action": "policy.publish",
+      "resource": {
+        "type": "policy",
+        "id": "bundle",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "context.mfa_required"
+    }
+  },
+  {
+    "id": "S17",
+    "description": "Policy admin with MFA publishes a policy",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "local-admin",
+      "roles": [
+        "policy_admin"
+      ],
+      "clearance": "restricted",
+      "mfa": true
+    },
+    "request": {
+      "action": "policy.publish",
+      "resource": {
+        "type": "policy",
+        "id": "bundle",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "allow",
+      "matched_rule": "role.policy_admin.policy.publish"
+    }
+  },
+  {
+    "id": "S12",
+    "description": "Viewer with MFA tries to publish a policy (no grant)",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "viewer-1",
+      "roles": [
+        "viewer"
+      ],
+      "clearance": "internal",
+      "mfa": true
+    },
+    "request": {
+      "action": "policy.publish",
+      "resource": {
+        "type": "policy",
+        "id": "bundle",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "default.no_grant"
+    }
+  },
+  {
+    "id": "S13",
+    "description": "Analyst reads restricted data without MFA",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "analyst-1",
+      "roles": [
+        "analyst"
+      ],
+      "clearance": "confidential",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.read",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "restricted",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "context.mfa_required"
+    }
+  },
+  {
+    "id": "S14",
+    "description": "Partner analyst reads its own confidential document",
+    "subject": {
+      "tenant_id": "partner-tenant",
+      "caller_id": "partner-agent",
+      "roles": [
+        "analyst"
+      ],
+      "clearance": "confidential",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.read",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "partner-tenant",
+        "classification": "confidential",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "allow",
+      "matched_rule": "role.analyst.document.read"
+    }
+  },
+  {
+    "id": "S15",
+    "description": "Partner analyst tries to read learning-lab data",
+    "subject": {
+      "tenant_id": "partner-tenant",
+      "caller_id": "partner-agent",
+      "roles": [
+        "analyst"
+      ],
+      "clearance": "confidential",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.read",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "support",
+        "purpose": "Support agent reviews a ticket"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "tenant.cross_tenant"
+    }
+  },
+  {
+    "id": "S16",
+    "description": "Editor tries to export (editor has no export grant)",
+    "subject": {
+      "tenant_id": "learning-lab",
+      "caller_id": "editor-1",
+      "roles": [
+        "editor"
+      ],
+      "clearance": "internal",
+      "mfa": false
+    },
+    "request": {
+      "action": "document.export",
+      "resource": {
+        "type": "document",
+        "id": "DOC-1001",
+        "tenant_id": "learning-lab",
+        "classification": "internal",
+        "legal_hold": false
+      },
+      "context": {
+        "purpose_code": "audit",
+        "purpose": "Audit export attempt"
+      }
+    },
+    "expect": {
+      "effect": "deny",
+      "matched_rule": "default.no_grant"
+    }
+  }
+]

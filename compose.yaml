@@ -1,0 +1,114 @@
+name: p33-opa-authorization-service
+services:
+  db:
+    image: p33-opa-authorization-service-db:local
+    build:
+      context: ./deploy
+      dockerfile: Dockerfile.db
+    environment:
+      POSTGRES_DB: p33
+      POSTGRES_USER: p33
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p33 -d p33"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  opa:
+    # Policy sidecar. Only the authz domain files are baked into the image; test files stay out of the server.
+    image: p33-opa-authorization-service-opa:local
+    build:
+      context: ./deploy
+      dockerfile: Dockerfile.opa
+      additional_contexts:
+        authz_src: ./policies/authz
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "--log-level=info", "/policies"]
+    restart: unless-stopped
+  api:
+    build:
+      context: ./backend
+      additional_contexts:
+        policy_src: ./policies/authz
+    environment:
+      DATABASE_URL: postgresql+asyncpg://p33:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/p33
+      AUTH_KEYS: '{"${P33_API_KEY:?Set P33_API_KEY in .env}":{"tenant_id":"learning-lab","caller_id":"local-admin","roles":["policy_admin"],"clearance":"restricted","mfa":true},"${P33_VIEWER_KEY:?Set P33_VIEWER_KEY in .env}":{"tenant_id":"learning-lab","caller_id":"viewer-1","roles":["viewer"],"clearance":"internal","mfa":false},"${P33_PARTNER_KEY:?Set P33_PARTNER_KEY in .env}":{"tenant_id":"partner-tenant","caller_id":"partner-agent","roles":["analyst"],"clearance":"confidential","mfa":false}}'
+      OPA_URL: http://opa:8181
+      OPA_TIMEOUT_SECONDS: "0.5"
+      OPA_MAX_RETRIES: "1"
+      DECISION_CACHE_TTL_SECONDS: "5"
+      FAULT_INJECTION: "true"
+      POLICY_SOURCE_DIR: /app/policy_src
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tracing:4318
+    depends_on:
+      db:
+        condition: service_healthy
+      opa:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/live')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  ui:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5233:8080"
+    environment:
+      BACKEND_UPSTREAM: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  tracing:
+    image: jaegertracing/all-in-one:1.64.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16733:16686"
+    restart: unless-stopped
+  policy-tests:
+    image: p33-opa-authorization-service-policy-tests:local
+    build:
+      context: ./deploy
+      dockerfile: Dockerfile.policy-tests
+      additional_contexts:
+        authz_src: ./policies/authz
+        tests_src: ./policies/tests
+    profiles: [test]
+    command: ["test", "/policies", "/tests", "-v"]
+  ui-tests:
+    build:
+      context: ./frontend
+      target: test
+    profiles: [test]
+  tests:
+    build:
+      context: ./backend
+      target: test
+    profiles: [test]
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://p33:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@test-db:5432/p33_test
+      OPA_URL: http://opa:8181
+    depends_on:
+      test-db:
+        condition: service_healthy
+  test-db:
+    image: postgres:16-alpine
+    profiles: [test]
+    environment:
+      POSTGRES_DB: p33_test
+      POSTGRES_USER: p33
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p33 -d p33_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:

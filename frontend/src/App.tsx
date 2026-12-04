@@ -8,13 +8,15 @@ import type { LucideIcon } from "lucide-react";
 import Knowledge from "./Knowledge";
 import PolicyPath from "./PolicyPath";
 import Quiz from "./Quiz";
+import BookLink from "./BookLink";
+import { QrCode } from "lucide-react";
 import { effectLabel, explainRule, formatLatency, presets, shortId } from "./format";
 import type { Preset } from "./format";
 import type {
   ApiOperation, AuthorizeRequest, Decision, DecisionRecord, PolicySummary, ScenarioRun, SessionInfo, Simulation, TaxonomyEntry,
 } from "./types";
 
-const knowledgePages = ["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
+const knowledgePages = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
 const workspacePages = ["Decision Console", "Decision Log"];
 
 const blankRequest: AuthorizeRequest = {
@@ -150,9 +152,9 @@ export default function App() {
         <div className="project-switch"><span className="project-icon">33</span><div>OPA Authorization<small>Volume 05 / Project 33</small></div><ChevronRight size={15} /></div>
         <nav aria-label="Main navigation">
           <span className="nav-label">WORKSPACE</span>
-          {workspacePages.map((label, index) => nav(label, [ShieldCheck, Activity][index]))}
+          {workspacePages.map((label, index) => nav(label, [ShieldCheck, QrCode, Activity][index]))}
           <span className="nav-label knowledge-label"><BookOpen size={13} /> KNOWLEDGE BASE</span>
-          {knowledgePages.map((label, index) => nav(label, [Info, Code2, Layers, BookOpen, Braces][index], true))}
+          {knowledgePages.map((label, index) => nav(label, [Info, QrCode, Code2, Layers, BookOpen, Braces][index], true))}
         </nav>
         <div className="sidebar-bottom">
           {nav("Check My Understanding", CircleHelp)}
@@ -284,9 +286,10 @@ export default function App() {
             </div>
           </section>}
 
-          {knowledgePages.filter((label) => label !== "API Explorer").includes(page) &&
+          {knowledgePages.filter((label) => label !== "API Explorer" && label !== "From the Book").includes(page) &&
             <Knowledge page={page} module={module} setModule={setModule} source={source} demo={decision} />}
-          {page === "Check My Understanding" && <Quiz />}
+          {page === "From the Book" && <BookLink />}
+        {page === "Check My Understanding" && <Quiz />}
           <footer><span>P33 / OPA Authorization Service</span><span>Learning project. Fixture mode by default. No production certification.</span></footer>
         </main>
       </div>

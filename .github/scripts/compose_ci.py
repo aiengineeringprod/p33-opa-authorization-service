@@ -79,6 +79,11 @@ def browser_environment(config: dict, project_id: str, base_url: str, screenshot
             env[f"{prefix}_STEWARD_KEY"] = key
         if role == "reader":
             env[f"{prefix}_READER_KEY"] = key
+    admins = [key for key, identity in identities.items()
+              if identity.get('tenant_id') == 'learning-lab' and 'policy_admin' in identity.get('roles', [])]
+    if not admins:
+        raise ValueError('P33 browser scenarios require a policy_admin principal')
+    env[f"{prefix}_API_KEY"] = admins[0]
     return env
 
 
@@ -175,8 +180,10 @@ def verify(
             text = redact(completed.stdout + completed.stderr)
             (output / f"{name}.log").write_text(text)
             counts = re.findall(r"\b(\d+) passed\b", text)
+            if name == "policy_tests":
+                counts = re.findall(r"\bPASS: (\d+)/\d+", text)
             passed = completed.returncode == 0
-            if name in {"backend_tests", "frontend_tests", "browser"}:
+            if name in {"backend_tests", "frontend_tests", "browser", "policy_tests"}:
                 passed = passed and bool(counts) and int(counts[-1]) > 0
             if not passed:
                 print(text[-3000:], flush=True)
@@ -235,6 +242,8 @@ def verify(
                 return report
             started = True
             if not run("image_build", [*compose, "build"], 1200):
+                return report
+            if not run("policy_tests", [*compose, "run", "--rm", "policy-tests"], 600):
                 return report
             run("backend_tests", [*compose, "run", "--rm", backend], 600)
             run("frontend_tests", [*compose, "run", "--rm", frontend], 600)

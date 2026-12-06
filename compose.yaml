@@ -96,6 +96,8 @@ services:
     depends_on:
       test-db:
         condition: service_healthy
+      opa:
+        condition: service_started
   test-db:
     image: postgres:16-alpine
     profiles: [test]

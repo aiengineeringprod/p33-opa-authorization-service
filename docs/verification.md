@@ -1,5 +1,33 @@
 # Verification
 
+## Current fixture container release (2026-12-06)
+
+The isolated Compose runner passed configuration, image builds, service readiness,
+HTTP/OpenAPI/Swagger smoke checks, **70 backend, 15 frontend and 4 browser tests**,
+plus **21 OPA policy tests**, with no skipped tests and successful owned-stack cleanup.
+The backend test service starts the actual OPA sidecar; policy tests are a mandatory
+standalone runner gate and zero executed policies fail that gate.
+
+Eleven working captures are refreshed in `docs/screenshots/` and linked from the
+README. The mandatory screenshot hook checks allow/tenant-denial decisions,
+fail-closed timeout and unknown-outcome evidence, live code/API content, quiz grading
+and phone-width overflow of at most one pixel. Browser credentials are temporary
+process values; neither the test nor screenshot helper reads `.env`.
+
+Evidence: [`results.json`](../../../quality/ci-checks/p33-browser-release/results.json).
+Repeat from the project root:
+
+```bash
+python3 .github/scripts/compose_ci.py --project-id p33 --browser
+```
+
+This is source-fingerprinted, fixture worktree evidence using temporary databases
+and policy-admin credentials. It is not clean-checkout reproduction, hosted
+Actions, live Azure deployment, collector delivery, sustained capacity or
+independent security acceptance. Existing databases were preserved.
+
+## Historical native verification
+
 Status key: **Verified** = run and passing in this checkout. **Partial** = run, with a stated gap. **Not verified** = not run.
 
 ## Environment and what was run

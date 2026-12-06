@@ -16,7 +16,7 @@ What comes up: the console (`127.0.0.1:5233`), the API (internal to Compose, `ap
 
 Test profile: `docker compose --profile test run --rm policy-tests`, `... run --rm tests`, `... run --rm ui-tests`.
 
-> **Status of this checkout:** Docker Compose was **not run** in the environment that produced it, because the Docker engine did not respond. Every check below was run natively. See [docs/verification.md](docs/verification.md).
+> **Verification status:** current fixture container evidence and its limits are in [docs/verification.md](docs/verification.md). The earlier native run is retained as historical evidence.
 
 ## Screenshots
 
@@ -111,11 +111,11 @@ P33_API_KEY=... python3 backend/eval/run_eval.py http://127.0.0.1:8233 > eval/re
 - **`409 CONFLICT`.** The key was used with a different body. Use a new key for a new request.
 - **`403 FORBIDDEN` on a simulation.** `FAULT_INJECTION` is not `true`. This is expected outside the lab.
 - **Vite shows `403 Restricted` or Vitest fails in a folder whose path contains a colon.** The path has `:` in it. Run Vitest and the dev server from a copy under a path without `:`. The production build is unaffected.
-- **Screenshots missing.** Run `node scripts/screenshots.mjs` from `frontend/` with the API and console running; it reads `P33_API_KEY` from `.env`.
+- **Screenshots missing.** Run `P33_API_KEY=<policy-admin key> node scripts/screenshots.mjs` from `frontend/` with the API and console running. The helper never reads `.env`; CI supplies temporary process credentials and an isolated screenshot directory.
 
 ## Known limitations and deferred controls
 
-- Not verified: Docker Compose bring-up, Jaeger trace contents, and live Azure. See [docs/verification.md](docs/verification.md).
+- Not verified: clean-checkout reproduction, hosted Actions, Jaeger trace contents and live Azure. Fixture Compose evidence is in [docs/verification.md](docs/verification.md).
 - The decision cache is per process. A policy change takes effect within the TTL (5 s by default). Multiple API replicas each hold their own cache.
 - Rate limiting, per-caller quotas and load shedding are not implemented. The `p33_*` counters are the hook for them.
 - Authentication is a static key map (`AUTH_KEYS`), not an identity provider. MFA is a claim on the key, not a verified session.
@@ -141,12 +141,12 @@ The [Compose CI workflow](.github/workflows/compose-ci.yml) runs on pull request
 pushes to `main`/`master`, and manual dispatch. It builds images, executes backend
 and frontend tests, starts a fresh fixture stack, and checks readiness, OpenAPI
 and Swagger through the UI proxy.
-Browser scenarios are not part of this project's baseline CI gate.
+This project also runs Playwright scenarios; install frontend dependencies and Chromium before running locally.
 
 Run the same checks from this project directory:
 
 ```bash
-python3 .github/scripts/compose_ci.py --project-id p33
+python3 .github/scripts/compose_ci.py --project-id p33 --browser
 ```
 
 CI generates temporary credentials from `.env.example`; it does not read or

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 
-const apiKey = process.env.P33_E2E_KEY || "";
+const apiKey = process.env.P33_API_KEY || process.env.P33_E2E_KEY || "";
 
 async function connect(page: import("@playwright/test").Page) {
   await page.goto("/");
@@ -9,7 +10,13 @@ async function connect(page: import("@playwright/test").Page) {
   await expect(page.getByRole("button", { name: "Allowed: read own document" })).toBeVisible();
 }
 
-test.skip(!apiKey, "Set P33_E2E_KEY to the policy-admin API key from .env");
+test.beforeAll(() => {
+  if (!apiKey) throw new Error("P33_API_KEY is required for policy-admin browser scenarios");
+});
+
+test.afterAll(() => {
+  execFileSync(process.execPath, ["scripts/screenshots.mjs"], { stdio: "pipe", env: process.env });
+});
 
 test("an allowed read shows the ALLOW verdict and the matched grant", async ({ page }) => {
   await connect(page);
